@@ -1,7 +1,6 @@
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { Button, Card, Form } from "react-bootstrap";
-import { Code } from "react-bootstrap-icons";
 import { useSelector } from "react-redux";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ReplyItem from "../../components/ReplyItem";
@@ -20,13 +19,33 @@ const Detail = (props) => {
     replies: [],
   });
 
-  function notifyDeleteReply(replyId) {
-    let prevBoard = board;
-    let prevReplies = board.replies;
-    let newReplies = prevReplies.filter((reply) => reply.id !== replyId);
+  const [reply, setReply] = useState({ comment: "", boardId: id });
 
-    prevBoard.replies = newReplies;
-    setBoard({ ...prevBoard });
+  const changeValue = (e) => {
+    setReply({ ...reply, comment: e.target.value });
+  };
+
+  async function submitReply(e) {
+    e.preventDefault();
+
+    let response = await axios({
+      method: "POST",
+      url: `http://localhost:8080/api/replies`,
+      data: reply,
+      headers: {
+        Authorization: jwt,
+      },
+    });
+
+    let responseBody = response.data.body;
+    board.replies = [responseBody, ...board.replies];
+    setBoard({ ...board });
+  }
+
+  function notifyDeleteReply(replyId) {
+    let newReplies = board.replies.filter((reply) => reply.id !== replyId);
+    board.replies = newReplies;
+    setBoard({ ...board });
   }
 
   useEffect(() => {
@@ -56,7 +75,7 @@ const Detail = (props) => {
     navigate("/");
   }
 
-  console.log(Code);
+  console.log(board);
   // update-form 갈때 상세보기의 상태 Board를 가져가는 것 연습해보기
   return (
     <div>
@@ -84,7 +103,6 @@ const Detail = (props) => {
       <br />
       <br />
       <hr />
-
       {/* 댓글 입력 폼 */}
       <Card className="mb-4 shadow-sm border-0">
         <Card.Body>
@@ -94,12 +112,12 @@ const Detail = (props) => {
                 as="textarea"
                 rows={3}
                 placeholder="댓글을 입력하세요..."
-                value={""}
-                onChange={""}
+                value={reply.comment}
+                onChange={changeValue}
               />
             </Form.Group>
             <div className="d-grid gap-2 d-md-flex justify-content-md-end">
-              <Button variant="primary" type="submit">
+              <Button variant="primary" type="submit" onClick={submitReply}>
                 댓글 작성
               </Button>
             </div>
@@ -110,11 +128,7 @@ const Detail = (props) => {
       {/* 댓글 목록 */}
       <div className="comment-list">
         {board.replies.map((reply) => (
-          <ReplyItem
-            key={reply.id}
-            reply={reply}
-            notifyDeleteReply={notifyDeleteReply}
-          />
+          <ReplyItem reply={reply} notifyDeleteReply={notifyDeleteReply} />
         ))}
       </div>
     </div>
